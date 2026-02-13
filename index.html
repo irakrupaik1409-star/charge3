@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Power Hold Pro</title>
+    <style>
+        :root {
+            --bg-color: linear-gradient(135deg, #1a0525 0%, #4a0e5c 100%);
+            --bat-color: #ff4d4d;
+        }
+
+        body {
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background: var(--bg-color);
+            font-family: 'Arial Rounded MT Bold', sans-serif;
+            color: white;
+            overflow: hidden;
+            user-select: none;
+            touch-action: manipulation;
+        }
+
+        /* Корпус батареї */
+        .battery-shell {
+            width: 130px;
+            height: 240px;
+            border: 6px solid white;
+            border-radius: 24px;
+            position: relative;
+            padding: 5px;
+            display: flex;
+            align-items: flex-end;
+            transition: transform 0.2s;
+        }
+
+        .battery-shell::before {
+            content: '';
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 55px;
+            height: 14px;
+            background: white;
+            border-radius: 6px 6px 0 0;
+        }
+
+        /* Наповнення */
+        .fill {
+            width: 100%;
+            height: 10%;
+            background: var(--bat-color);
+            border-radius: 16px;
+            box-shadow: 0 0 25px var(--bat-color);
+            transition: background 0.3s;
+        }
+
+        /* Текст відсотків */
+        .percent-text {
+            font-size: 5rem;
+            margin: 40px 0;
+            font-weight: bold;
+            min-width: 200px;
+            text-align: center;
+        }
+
+        /* Кнопка */
+        .charge-btn {
+            width: 90px;
+            height: 90px;
+            background: rgba(255, 255, 255, 0.15);
+            border: 3px solid white;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+            box-shadow: 0 0 15px rgba(255,255,255,0.2);
+        }
+
+        .charge-btn svg {
+            width: 45px;
+            fill: white;
+        }
+
+        /* Анімації */
+        @keyframes shake {
+            0% { transform: translate(1px, 1px); }
+            50% { transform: translate(-1px, -1px); }
+            100% { transform: translate(1px, -1px); }
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); filter: brightness(1); }
+            50% { transform: scale(1.1); filter: brightness(1.4); }
+            100% { transform: scale(1); filter: brightness(1); }
+        }
+
+        .shaking { animation: shake 0.05s infinite; }
+        .pulsing { animation: pulse 0.2s infinite ease-in-out; }
+
+    </style>
+</head>
+<body>
+
+    <div class="battery-shell" id="battery">
+        <div class="fill" id="fill"></div>
+    </div>
+
+    <div class="percent-text" id="counter">10%</div>
+
+    <div class="charge-btn" id="boltBtn">
+        <svg viewBox="0 0 24 24"><path d="M7,2V13H10V22L17,10H13L17,2H7Z" /></svg>
+    </div>
+
+    <script>
+        let charge = 10;
+        let isCharging = false;
+        let chargeInterval;
+        let baseSpeed = 0.8; // Швидкість набору до 100%
+        let overspeed = 0;   // Додаткове прискорення після 100%
+
+        const fill = document.getElementById('fill');
+        const counter = document.getElementById('counter');
+        const battery = document.getElementById('battery');
+        const btn = document.getElementById('boltBtn');
+
+        function startCharging() {
+            isCharging = true;
+            // Тряска починається відразу при натисканні (ефект енергії)
+            battery.classList.add('shaking');
+            
+            chargeInterval = setInterval(() => {
+                if (isCharging) {
+                    charge += (baseSpeed + overspeed);
+                    
+                    // Логіка після 100%
+                    if (charge >= 100) {
+                        if (!battery.classList.contains('pulsing')) {
+                            battery.classList.add('pulsing');
+                        }
+                        overspeed += 0.08; // Стає все швидше і швидше
+                    }
+                    
+                    updateUI();
+                }
+            }, 40); // Частота оновлення
+        }
+
+        function stopCharging() {
+            isCharging = false;
+            clearInterval(chargeInterval);
+            battery.classList.remove('shaking');
+            // Pulsing залишаємо, щоб показати "перегрів" або прибираємо:
+            // battery.classList.remove('pulsing'); 
+        }
+
+        function updateUI() {
+            counter.innerText = Math.floor(charge) + '%';
+            
+            // Візуально заповнюємо тільки до 100%
+            fill.style.height = Math.min(charge, 100) + '%';
+
+            // Колір залежно від заряду
+            let color;
+            if (charge < 30) color = "#ff4d4d"; // Червоний
+            else if (charge < 80) color = "#ffd11a"; // Жовтий
+            else color = "#00ff88"; // Зелений
+
+            fill.style.background = color;
+            fill.style.boxShadow = `0 0 35px ${color}`;
+            document.documentElement.style.setProperty('--bat-color', color);
+        }
+
+        // Керування (Мишка)
+        btn.addEventListener('mousedown', startCharging);
+        btn.addEventListener('mouseup', stopCharging);
+        btn.addEventListener('mouseleave', stopCharging);
+
+        // Керування (Тач)
+        btn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            startCharging();
+        });
+        btn.addEventListener('touchend', stopCharging);
+
+    </script>
+</body>
+</html>
